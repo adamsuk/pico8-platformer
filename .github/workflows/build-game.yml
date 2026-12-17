@@ -20,35 +20,36 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install ./picotool
-      - name: Build cart
+      - name: Build and commit cart
         run: |
           p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
-          ls -la *.p8 *.png 2>/dev/null || true
-      - name: Commit cart for raw GitHub URL
-        run: |
           mkdir -p export
-          cp game.p8 export/ || true
-          cp game.png export/game.p8.png || true
-          cp *.p8.png export/ 2>/dev/null || true
+          cp game.p8 export/
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add export/ || true
-          git diff --staged --quiet || git commit -m "Update built cart" || true
+          git add export/game.p8
+          git diff --staged --quiet || git commit -m "Update built cart"
           git push || true
-      - name: Prepare preview page
+      - name: Prepare preview page that loads cart from raw.githack
         run: |
           cat > export/index.html << 'EOF'
           <!DOCTYPE html>
           <html>
           <head>
-            <title>pico8-platformer preview</title>
-            <style>body{background:#111;color:#eee;font-family:sans-serif;padding:2em;text-align:center}</style>
+            <title>pico8-platformer</title>
+            <style>
+              html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
+              #game{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center}
+              #game canvas{max-width:100%;max-height:100%;image-rendering:pixelated}
+            </style>
           </head>
           <body>
-            <h1>pico8-platformer — preview</h1>
-            <p>Cart built from the physics-fix branch.</p>
-            <p><a href="game.p8" style="color:#8cf">Download game.p8</a></p>
-            <p>Open the raw URL or download and load in Pico-8.</p>
+            <div id="game"></div>
+            <script src="https://cdn.jsdelivr.net/gh/egordorichev/pico-player@master/picoplayer.js"></script>
+            <script>
+              // Load the committed cart via raw.githack so the player can fetch it
+              PicoPlayer('game', 'https://raw.githack.com/adamsuk/pico8-platformer/fix-physics-and-web-preview/export/game.p8');
+            </script>
           </body>
           </html>
           EOF
