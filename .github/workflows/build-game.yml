@@ -19,10 +19,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install a known-good picotool (has the empty label file)
+      - name: Install picotool and supply the missing empty label
         run: |
           git clone --depth 1 https://github.com/dansanderson/picotool.git /tmp/picotool
           pip install /tmp/picotool
+          # The installed package is missing empty_023.p8.png; copy the one from the clone
+          DEST=$(python -c "import pico8.game, os; print(os.path.dirname(pico8.game.__file__))")
+          cp /tmp/picotool/pico8/game/empty_023.p8.png "$DEST/" || true
+          ls -la "$DEST/empty_023.p8.png"
       - name: Build .p8 and .p8.png
         run: |
           p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
