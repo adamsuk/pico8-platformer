@@ -12,15 +12,37 @@ jobs:
         with:
           python-version: '3.9'
       - run: pip install ./picotool
-      - run: p8tool build ${{ secrets.PICO8_GAME_NAME }}.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
+      - run: p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
+      - name: Prepare web preview
+        run: |
+          mkdir -p export
+          cp game.p8 export/
+          cat > export/index.html << 'EOF'
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>pico8-platformer</title>
+            <style>body{font-family:sans-serif;padding:2em;background:#111;color:#eee}</style>
+          </head>
+          <body>
+            <h1>pico8-platformer</h1>
+            <p>Latest cartridge build from this branch:</p>
+            <p><a href="game.p8" style="color:#8cf">Download game.p8</a></p>
+            <p>Drag the file into Pico-8, or load it in a web player that supports .p8 cartridges.</p>
+            <p><small>Physics fix + web preview PR</small></p>
+          </body>
+          </html>
+          EOF
       - uses: actions/upload-artifact@v3
         with:
-          name: ${{ secrets.PICO8_GAME_NAME }}.p8
-          path: ${{ secrets.PICO8_GAME_NAME }}.p8
+          name: game-build
+          path: |
+            game.p8
+            export/
       - name: Release game build
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v1
         with:
-          files: ${{ secrets.PICO8_GAME_NAME }}.p8
+          files: game.p8
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
