@@ -3,9 +3,14 @@ on:
   push
 permissions:
   contents: write
+  pages: write
+  id-token: write
 jobs:
   build-game:
     runs-on: ubuntu-latest
+    environment:
+      name: preview
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,9 +23,6 @@ jobs:
       - name: Build cart
         run: |
           p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
-          ls -la
-          # picotool may name the png differently; try both
-          p8tool build game.png --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music || true
           ls -la *.p8 *.png 2>/dev/null || true
       - name: Commit cart for raw GitHub URL
         run: |
@@ -28,16 +30,31 @@ jobs:
           cp game.p8 export/ || true
           cp game.png export/game.p8.png || true
           cp *.p8.png export/ 2>/dev/null || true
-          ls -la export/
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add export/ || true
-          git status
-          git diff --staged --quiet || git commit -m "Update built cart for raw URL testing"
+          git diff --staged --quiet || git commit -m "Update built cart" || true
           git push || true
-      - uses: actions/upload-artifact@v4
+      - name: Prepare preview page
+        run: |
+          cat > export/index.html << 'EOF'
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>pico8-platformer preview</title>
+            <style>body{background:#111;color:#eee;font-family:sans-serif;padding:2em;text-align:center}</style>
+          </head>
+          <body>
+            <h1>pico8-platformer — preview</h1>
+            <p>Cart built from the physics-fix branch.</p>
+            <p><a href="game.p8" style="color:#8cf">Download game.p8</a></p>
+            <p>Open the raw URL or download and load in Pico-8.</p>
+          </body>
+          </html>
+          EOF
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
-          name: game-build
-          path: |
-            game.p8
-            export/
+          path: export
+      - id: deployment
+        uses: actions/deploy-pages@v4
