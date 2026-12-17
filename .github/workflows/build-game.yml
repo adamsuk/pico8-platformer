@@ -1,9 +1,16 @@
 name: build-game
 on:
   push
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 jobs:
   build-game:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,27 +28,27 @@ jobs:
           <!DOCTYPE html>
           <html>
           <head>
-            <title>pico8-platformer (preview)</title>
-            <style>body{font-family:sans-serif;padding:2em;background:#111;color:#eee}</style>
+            <title>pico8-platformer — physics preview</title>
+            <style>body{font-family:sans-serif;padding:2em;background:#111;color:#eee;max-width:600px;margin:auto}</style>
           </head>
           <body>
-            <h1>pico8-platformer — preview</h1>
-            <p>Temporary test page for this branch. Download the artifact to view it.</p>
-            <p><a href="game.p8" style="color:#8cf">Download game.p8</a></p>
-            <p>Drag the file into Pico-8, or load it in a web player that supports .p8 cartridges.</p>
+            <h1>pico8-platformer — physics preview</h1>
+            <p>Temporary test build from the physics-fix branch. Gravity is 9.81, collision is four-corner.</p>
+            <p><a href="game.p8" style="color:#8cf;font-size:1.2em">Download / open game.p8</a></p>
+            <p>Drag the file into Pico-8, or use a web player that accepts .p8 files.</p>
+            <p><small>This overwrites the main site only while this branch is deployed. Restore by re-running the main Pages workflow.</small></p>
           </body>
           </html>
           EOF
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: export
+      - id: deployment
+        uses: actions/deploy-pages@v4
       - uses: actions/upload-artifact@v4
         with:
           name: game-build
           path: |
             game.p8
             export/
-      - name: Release game build
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v1
-        with:
-          files: game.p8
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
