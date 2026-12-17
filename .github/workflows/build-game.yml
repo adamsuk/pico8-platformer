@@ -5,15 +5,15 @@ jobs:
   build-game:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           submodules: 'true'
-      - uses: actions/setup-python@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
+          python-version: '3.12'
       - run: pip install ./picotool
       - run: p8tool build ${{ secrets.PICO8_GAME_NAME }}.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
-      - uses: actions/upload-artifact@v3
+      - uses: actions/upload-artifact@v4
         with:
           name: ${{ secrets.PICO8_GAME_NAME }}.p8
           path: ${{ secrets.PICO8_GAME_NAME }}.p8
