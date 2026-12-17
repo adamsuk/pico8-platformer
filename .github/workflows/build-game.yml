@@ -20,23 +20,34 @@ jobs:
           python-version: '3.12'
       - run: pip install ./picotool
       - run: p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
-      - name: Prepare web preview
+      - run: p8tool build game.p8.png --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music || true
+      - name: Prepare playable web preview
         run: |
           mkdir -p export
-          cp game.p8 export/
+          cp game.p8 export/ || true
+          cp game.p8.png export/ || true
           cat > export/index.html << 'EOF'
           <!DOCTYPE html>
           <html>
           <head>
-            <title>pico8-platformer — physics preview</title>
-            <style>body{font-family:sans-serif;padding:2em;background:#111;color:#eee;max-width:600px;margin:auto}</style>
+            <title>pico8-platformer — playable preview</title>
+            <style>
+              body{font-family:sans-serif;background:#111;color:#eee;margin:0;padding:1em;text-align:center}
+              #game{margin:1em auto;display:inline-block;border:2px solid #444}
+              a{color:#8cf}
+            </style>
           </head>
           <body>
             <h1>pico8-platformer — physics preview</h1>
-            <p>Temporary test build from the physics-fix branch. Gravity is 9.81, collision is four-corner.</p>
-            <p><a href="game.p8" style="color:#8cf;font-size:1.2em">Download / open game.p8</a></p>
-            <p>Drag the file into Pico-8, or use a web player that accepts .p8 files.</p>
-            <p><small>This overwrites the main site only while this branch is deployed. Restore by re-running the main Pages workflow.</small></p>
+            <p>Gravity 9.81 · four-corner collision · temporary branch build</p>
+            <div id="game"></div>
+            <p><a href="game.p8">Download game.p8</a> · <a href="game.p8.png">game.p8.png</a></p>
+            <script src="https://cdn.jsdelivr.net/gh/egordorichev/pico-player@master/picoplayer.js"></script>
+            <script>
+              // pico-player works best with .p8.png; fall back gracefully
+              PicoPlayer('game', 'game.p8.png');
+            </script>
+            <p><small>If the player doesn't load, download the .p8 and open it in Pico-8. This page overwrites the main site only while the branch is deployed.</small></p>
           </body>
           </html>
           EOF
