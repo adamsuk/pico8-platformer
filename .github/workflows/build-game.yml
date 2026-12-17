@@ -20,21 +20,23 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install ./picotool
-      - name: Build .p8 and .p8.png with a valid empty label
+      - name: Build .p8 and .p8.png with a proper empty label
         run: |
-          # Create a real minimal valid 1x1 PNG for the empty label picotool expects
           python - << 'PY'
           import zlib, struct, os
           def chunk(tag, data):
               return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff)
+          # 128x128 RGB PNG (Pico-8 label size)
+          w = h = 128
+          raw = b''.join(b'\x00' + b'\x00\x00\x00' * w for _ in range(h))
           png = b'\x89PNG\r\n\x1a\n'
-          png += chunk(b'IHDR', struct.pack('>IIBBBBB', 1, 1, 8, 2, 0, 0, 0))
-          png += chunk(b'IDAT', zlib.compress(b'\x00\x00\x00\x00'))
+          png += chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0))
+          png += chunk(b'IDAT', zlib.compress(raw))
           png += chunk(b'IEND', b'')
           empty = os.path.join(os.path.dirname(__import__('pico8.game').game.__file__), 'empty_023.p8.png')
           os.makedirs(os.path.dirname(empty), exist_ok=True)
           open(empty, 'wb').write(png)
-          print('wrote', empty)
+          print('wrote', empty, 'size', len(png))
           PY
 
           p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
