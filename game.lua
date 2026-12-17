@@ -1,4 +1,4 @@
-gravity = 0.25
+gravity = 9.81
 
 player = {}
 player.x = 20
