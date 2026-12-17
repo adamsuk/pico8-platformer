@@ -20,16 +20,21 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install ./picotool
-      - name: Build .p8 and .p8.png
+      - name: Build .p8 and .p8.png (work around missing empty label)
         run: |
+          # picotool .p8.png export needs an internal empty label file that is missing from the package
+          EMPTY=$(python -c "import pico8.game, os; print(os.path.dirname(pico8.game.__file__))")/empty_023.p8.png
+          mkdir -p "$(dirname "$EMPTY")"
+          # minimal 1x1 PNG so the open() succeeds
+          printf '\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82' > "$EMPTY" || true
+
           p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
-          # picotool builds .p8.png when the output ends in .png
-          p8tool build game.p8.png --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music || \
-          p8tool build game.png --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music || true
+          p8tool build game.p8.png --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music || true
           ls -la *.p8 *.png 2>/dev/null || true
+
           mkdir -p export
           cp game.p8 export/ || true
-          cp game.p8.png export/ 2>/dev/null || cp game.png export/game.p8.png || true
+          cp game.p8.png export/ 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add export/ || true
