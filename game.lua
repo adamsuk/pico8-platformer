@@ -24,13 +24,16 @@ function isplatform(tile)
 	return false
 end
 
--- improved collide that checks the four corners of the hitbox at a proposed position
-function collide_at(x, y)
-  local tile1 = mget(flr(x/8), flr(y/8))
-  local tile2 = mget(flr((x+player.w)/8), flr(y/8))
-  local tile3 = mget(flr(x/8), flr((y+player.h)/8))
-  local tile4 = mget(flr((x+player.w)/8), flr((y+player.h)/8))
-  return isplatform(tile1) or isplatform(tile2) or isplatform(tile3) or isplatform(tile4)
+-- kept name, now checks four corners at a proposed position
+function collide(x, y)
+	local tile1=mget(flr(x/8),flr(y/8))
+	local tile2=mget(flr((x+player.w)/8),flr(y/8))
+	local tile3=mget(flr(x/8),flr((y+player.h)/8))
+	local tile4=mget(flr((x+player.w)/8),flr((y+player.h)/8))
+  if isplatform(tile1) or isplatform(tile2) or isplatform(tile3) or isplatform(tile4) then
+    return true
+  end
+	return false
 end
 
 function moveanim()
@@ -48,12 +51,10 @@ function _update()
     player.moving = 0
     fps = 1 / (time() - last)
     last = time()
-
-    -- horizontal (kept original button style)
     if (btn(0)) then
         player.moving = -1
         local nx = player.x - player.speed
-        if not collide_at(nx, player.y) then
+        if not collide(nx, player.y) then
             player.x = nx
             if player.x < -10 then
                 player.x = 128
@@ -64,7 +65,7 @@ function _update()
     if (btn(1)) then
         player.moving = 1
         local nx = player.x + player.speed
-        if not collide_at(nx, player.y) then
+        if not collide(nx, player.y) then
             player.x = nx
             if player.x > 128 then
                 player.x = -10
@@ -73,15 +74,13 @@ function _update()
         moveanim()
     end
 
-    -- vertical with gravity (extended)
+    -- gravity + jump (extended)
     player.vy += gravity
-    local grounded = collide_at(player.x, player.y + 1)
-    if (btn(2)) and grounded and player.vy >= 0 then
+    if (btn(2)) and collide(player.x, player.y + 1) and player.vy >= 0 then
         player.vy = -player.jump
     end
-
     local ny = player.y + player.vy
-    if not collide_at(player.x, ny) then
+    if not collide(player.x, ny) then
         player.y = ny
     else
         player.vy = 0
@@ -104,5 +103,5 @@ function _draw()
     // print("x: "..player.x..", y: "..player.y, 0, 0)
     // print("fps: "..fps)
     print("vy: "..player.vy)
-    print("grounded: "..tostring(collide_at(player.x, player.y+1)))
+    print(collide(player.x, player.y+1))
 end
