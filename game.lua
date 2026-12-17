@@ -1,4 +1,6 @@
-gravity = 9.81
+local update_rate = 30 -- _update runs at 30 ticks per second
+local pixels_per_unit = 30
+local gravity = 9.81 * pixels_per_unit / (update_rate * update_rate) -- pixels per tick squared
 
 player = {}
 player.x = 20
@@ -12,7 +14,7 @@ player.moving = 0
 player.anim_rate = 10 // as in 10 frames per movement
 player.movement_counter = 0
 player.vy = 0
-player.jump = 4
+player.jump = 4.75 -- pixels per tick
 
 function _init()
   last = time()
@@ -74,16 +76,22 @@ function _update()
         moveanim()
     end
 
-    -- gravity + jump (extended)
+    -- Vertical velocity is measured in pixels per tick.
     player.vy += gravity
     if (btn(2)) and collide(player.x, player.y + 1) and player.vy >= 0 then
         player.vy = -player.jump
     end
-    local ny = player.y + player.vy
-    if not collide(player.x, ny) then
+    local remaining = player.vy
+    while remaining != 0 do
+        -- Check each pixel so we reach contact without skipping a tile.
+        local step = mid(-1, remaining, 1)
+        local ny = player.y + step
+        if collide(player.x, ny) then
+            player.vy = 0
+            break
+        end
         player.y = ny
-    else
-        player.vy = 0
+        remaining -= step
     end
 
     if player.moving == 0 then

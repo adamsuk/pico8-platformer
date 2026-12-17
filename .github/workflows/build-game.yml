@@ -1,69 +1,33 @@
 name: build-game
-on:
-  push
+on: push
+
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
+
 jobs:
   build-game:
     runs-on: ubuntu-latest
-    environment:
-      name: preview
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: 'true'
-          token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Install picotool and supply the missing empty label
         run: |
-          git clone --depth 1 https://github.com/dansanderson/picotool.git /tmp/picotool
-          pip install /tmp/picotool
-          # The installed package is missing empty_023.p8.png; copy the one from the clone
+          pip install ./picotool
           DEST=$(python -c "import pico8.game, os; print(os.path.dirname(pico8.game.__file__))")
-          cp /tmp/picotool/pico8/game/empty_023.p8.png "$DEST/" || true
-          ls -la "$DEST/empty_023.p8.png"
+          cp picotool/pico8/game/empty_023.p8.png "$DEST/"
       - name: Build .p8 and .p8.png
         run: |
           p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
           p8tool build game.p8.png --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
-          ls -la game.p8 game.p8.png
-          mkdir -p export
           cp game.p8 game.p8.png export/
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add export/
-          git diff --staged --quiet || git commit -m "Update built cart (.p8.png)"
-          git push || true
-      - name: Preview page loading .p8.png from raw.githack
-        run: |
-          cat > export/index.html << 'EOF'
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <title>pico8-platformer</title>
-            <style>
-              html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
-              #game{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center}
-              #game canvas{max-width:100%;max-height:100%;image-rendering:pixelated}
-            </style>
-          </head>
-          <body>
-            <div id="game"></div>
-            <script src="https://cdn.jsdelivr.net/gh/egordorichev/pico-player@master/picoplayer.js"></script>
-            <script>
-              PicoPlayer('game', 'https://raw.githack.com/adamsuk/pico8-platformer/fix-physics-and-web-preview/export/game.p8.png');
-            </script>
-          </body>
-          </html>
-          EOF
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-artifact@v4
         with:
-          path: export
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          name: game-carts
+          path: |
+            export/game.p8
+            export/game.p8.png
+          if-no-files-found: error
