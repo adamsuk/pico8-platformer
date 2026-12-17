@@ -21,7 +21,7 @@ jobs:
       - run: pip install ./picotool
       - run: p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
       - run: p8tool build game.p8.png --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music || true
-      - name: Prepare playable web preview
+      - name: Prepare full-page playable preview
         run: |
           mkdir -p export
           cp game.p8 export/ || true
@@ -30,23 +30,20 @@ jobs:
           <!DOCTYPE html>
           <html>
           <head>
-            <title>pico8-platformer — playable preview</title>
+            <title>pico8-platformer</title>
             <style>
-              body{font-family:sans-serif;background:#111;color:#eee;margin:0;padding:1em;text-align:center}
-              #game{margin:1em auto;display:inline-block;border:2px solid #444}
-              a{color:#8cf}
+              html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
+              #game{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+              canvas{max-width:100%;max-height:100%;image-rendering:pixelated}
             </style>
           </head>
           <body>
-            <h1>pico8-platformer — physics preview</h1>
-            <p>Gravity 9.81 · four-corner collision · temporary branch build</p>
             <div id="game"></div>
-            <p><a href="game.p8">Download game.p8</a> · <a href="game.p8.png">game.p8.png</a></p>
             <script src="https://cdn.jsdelivr.net/gh/egordorichev/pico-player@master/picoplayer.js"></script>
             <script>
-              PicoPlayer('game', 'game.p8.png');
+              // Use absolute path from site root so the player can fetch it
+              PicoPlayer('game', '/game.p8.png');
             </script>
-            <p><small>If the player doesn't load, download the .p8 and open it in Pico-8.</small></p>
           </body>
           </html>
           EOF
@@ -56,9 +53,3 @@ jobs:
           path: export
       - id: deployment
         uses: actions/deploy-pages@v4
-      - uses: actions/upload-artifact@v4
-        with:
-          name: game-build
-          path: |
-            game.p8
-            export/
