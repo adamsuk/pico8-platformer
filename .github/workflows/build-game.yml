@@ -20,13 +20,22 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install ./picotool
-      - name: Build .p8 and .p8.png (work around missing empty label)
+      - name: Build .p8 and .p8.png with a valid empty label
         run: |
-          # picotool .p8.png export needs an internal empty label file that is missing from the package
-          EMPTY=$(python -c "import pico8.game, os; print(os.path.dirname(pico8.game.__file__))")/empty_023.p8.png
-          mkdir -p "$(dirname "$EMPTY")"
-          # minimal 1x1 PNG so the open() succeeds
-          printf '\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82' > "$EMPTY" || true
+          # Create a real minimal valid 1x1 PNG for the empty label picotool expects
+          python - << 'PY'
+          import zlib, struct, os
+          def chunk(tag, data):
+              return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff)
+          png = b'\x89PNG\r\n\x1a\n'
+          png += chunk(b'IHDR', struct.pack('>IIBBBBB', 1, 1, 8, 2, 0, 0, 0))
+          png += chunk(b'IDAT', zlib.compress(b'\x00\x00\x00\x00'))
+          png += chunk(b'IEND', b'')
+          empty = os.path.join(os.path.dirname(__import__('pico8.game').game.__file__), 'empty_023.p8.png')
+          os.makedirs(os.path.dirname(empty), exist_ok=True)
+          open(empty, 'wb').write(png)
+          print('wrote', empty)
+          PY
 
           p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
           p8tool build game.p8.png --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music || true
