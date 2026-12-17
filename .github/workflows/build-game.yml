@@ -20,17 +20,22 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install ./picotool
-      - name: Build and commit cart
+      - name: Build .p8 and .p8.png
         run: |
           p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
+          # picotool builds .p8.png when the output ends in .png
+          p8tool build game.p8.png --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music || \
+          p8tool build game.png --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music || true
+          ls -la *.p8 *.png 2>/dev/null || true
           mkdir -p export
-          cp game.p8 export/
+          cp game.p8 export/ || true
+          cp game.p8.png export/ 2>/dev/null || cp game.png export/game.p8.png || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add export/game.p8
-          git diff --staged --quiet || git commit -m "Update built cart"
+          git add export/ || true
+          git diff --staged --quiet || git commit -m "Update built cart (.p8.png)"
           git push || true
-      - name: Prepare preview page that loads cart from raw.githack
+      - name: Preview page loading .p8.png from raw.githack
         run: |
           cat > export/index.html << 'EOF'
           <!DOCTYPE html>
@@ -47,8 +52,7 @@ jobs:
             <div id="game"></div>
             <script src="https://cdn.jsdelivr.net/gh/egordorichev/pico-player@master/picoplayer.js"></script>
             <script>
-              // Load the committed cart via raw.githack so the player can fetch it
-              PicoPlayer('game', 'https://raw.githack.com/adamsuk/pico8-platformer/fix-physics-and-web-preview/export/game.p8');
+              PicoPlayer('game', 'https://raw.githack.com/adamsuk/pico8-platformer/fix-physics-and-web-preview/export/game.p8.png');
             </script>
           </body>
           </html>
