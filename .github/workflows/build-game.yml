@@ -33,12 +33,13 @@ jobs:
           </head>
           <body>
             <h1>pico8-platformer — preview</h1>
-            <p>Temporary test page for this branch (will be replaced on next push or when merged).</p>
+            <p>Temporary test page for this branch.</p>
             <p><a href="game.p8" style="color:#8cf">Download game.p8</a></p>
             <p>Drag the file into Pico-8, or load it in a web player that supports .p8 cartridges.</p>
           </body>
           </html>
           EOF
+      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: export
