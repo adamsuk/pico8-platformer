@@ -2,56 +2,36 @@ name: build-game
 on:
   push
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 jobs:
   build-game:
     runs-on: ubuntu-latest
-    environment:
-      name: preview
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: 'true'
+          token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install ./picotool
       - run: p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
       - run: p8tool build game.p8.png --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music || true
-      - name: Prepare full-screen playable preview
+      - name: Commit cart so it is available at a raw GitHub URL
         run: |
           mkdir -p export
           cp game.p8 export/ || true
           cp game.p8.png export/ || true
-          cat > export/index.html << 'EOF'
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <title>pico8-platformer</title>
-            <meta name="viewport" content="width=device-width,initial-scale=1">
-            <style>
-              * { margin:0; padding:0; box-sizing:border-box; }
-              html, body { width:100%; height:100%; background:#000; overflow:hidden; }
-              #game { width:100vw; height:100vh; display:flex; align-items:center; justify-content:center; }
-              #game canvas { width:100% !important; height:100% !important; max-width:100vw; max-height:100vh; image-rendering:pixelated; }
-            </style>
-          </head>
-          <body>
-            <div id="game"></div>
-            <script src="https://cdn.jsdelivr.net/gh/egordorichev/pico-player@master/picoplayer.js"></script>
-            <script>
-              // Relative path from the page location
-              PicoPlayer('game', 'game.p8.png');
-            </script>
-          </body>
-          </html>
-          EOF
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add export/game.p8 export/game.p8.png || true
+          git diff --staged --quiet || git commit -m "Update built cart for raw URL testing"
+          git push
+      - uses: actions/upload-artifact@v4
         with:
-          path: export
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          name: game-build
+          path: |
+            game.p8
+            export/
