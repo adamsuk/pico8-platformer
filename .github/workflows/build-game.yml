@@ -9,7 +9,7 @@ jobs:
   build-game:
     runs-on: ubuntu-latest
     environment:
-      name: github-pages
+      name: preview
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
@@ -44,10 +44,9 @@ jobs:
             <p><a href="game.p8">Download game.p8</a> · <a href="game.p8.png">game.p8.png</a></p>
             <script src="https://cdn.jsdelivr.net/gh/egordorichev/pico-player@master/picoplayer.js"></script>
             <script>
-              // pico-player works best with .p8.png; fall back gracefully
               PicoPlayer('game', 'game.p8.png');
             </script>
-            <p><small>If the player doesn't load, download the .p8 and open it in Pico-8. This page overwrites the main site only while the branch is deployed.</small></p>
+            <p><small>If the player doesn't load, download the .p8 and open it in Pico-8.</small></p>
           </body>
           </html>
           EOF
