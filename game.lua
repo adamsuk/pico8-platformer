@@ -48,8 +48,11 @@ function add_platform(x, y, w)
 end
 
 function generate_platform()
-  local w = 16 + flr(rnd(40)) -- 16-55 px wide
-  local x = flr(rnd(128 - w))
+  -- width in whole tiles so collision and drawing are the same
+  local tiles = 2 + flr(rnd(5)) -- 2-6 tiles (16-48 px)
+  local w = tiles * 8
+  local max_x = 128 - w
+  local x = flr(rnd(max_x / 8 + 1)) * 8
   add_platform(x, next_platform_y, w)
   local gap = 18 + flr(rnd(14))
   next_platform_y -= gap
@@ -185,8 +188,8 @@ function _draw()
   camera(0, camera_y)
 
   for p in all(platforms) do
-    local tiles = flr(p.w / 8)
-    for i=0,tiles-1 do
+    -- draw exactly the collision width, one tile per 8px
+    for i=0,p.w/8-1 do
       spr(48, p.x + i*8, p.y)
     end
   end
