@@ -1,26 +1,70 @@
 name: build-game
 on:
   push
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
 jobs:
   build-game:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: 'true'
+          submodules: true
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install ./picotool
-      - run: p8tool build ${{ secrets.PICO8_GAME_NAME }}.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
-      - uses: actions/upload-artifact@v4
+
+      - name: Build .p8 with picotool
+        run: |
+          pip install ./picotool
+          p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
+
+      - name: Checkout pico8-web-exporter
+        uses: actions/checkout@v4
         with:
-          name: ${{ secrets.PICO8_GAME_NAME }}.p8
-          path: ${{ secrets.PICO8_GAME_NAME }}.p8
-      - name: Release game build
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v1
+          repository: adamsuk/pico8-web-exporter
+          path: pico8-web-exporter
+          token: ${{ secrets.PICO8_EXPORTER_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Build exporter image
+        run: docker build -t pico8-web-exporter ./pico8-web-exporter
+
+      - name: Run official HTML export
+        run: |
+          mkdir -p export
+          docker run --rm \
+            -v "$PWD":/work \
+            -w /work \
+            pico8-web-exporter \
+            game.p8 export
+
+      - name: Upload cart artifact
+        uses: actions/upload-artifact@v4
         with:
-          files: ${{ secrets.PICO8_GAME_NAME }}.p8
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: game.p8
+          path: game.p8
+
+      - name: Commit exported web player (optional)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add export/
+          git diff --staged --quiet || git commit -m "Update web export"
+          git push || true
+
+      - name: Deploy to Pages
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: export
+
+      - id: deployment
+        if: github.ref == 'refs/heads/main'
+        uses: actions/deploy-pages@v4
