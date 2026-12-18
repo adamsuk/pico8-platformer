@@ -17,16 +17,22 @@ jobs:
         run: |
           pip install ./picotool
           p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
+          ls -la game.p8
       - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Run exporter
+      - name: Pull and run exporter
         run: |
+          echo "Pulling image..."
+          docker pull ghcr.io/adamsuk/pico8-web-exporter:latest || { echo "Pull failed"; exit 1; }
+          echo "Image pulled. Running export..."
           mkdir -p export
-          docker run --rm -v "$PWD":/work -w /work ghcr.io/adamsuk/pico8-web-exporter:latest game.p8 export
+          docker run --rm -v "$PWD":/work -w /work ghcr.io/adamsuk/pico8-web-exporter:latest game.p8 export || { echo "Export run failed"; exit 1; }
+          echo "Export done. Contents:"
+          ls -la export/
       - name: Commit export
         if: github.ref == 'refs/heads/main'
         run: |
