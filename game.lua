@@ -55,9 +55,8 @@ function _update()
     last = time()
     if (btn(0)) then
         player.moving = -1
-        local nx = player.x - player.speed
-        if not collide(nx, player.y) then
-            player.x = nx
+        if not collide(player.x - player.speed, player.y) then
+            player.x -= player.speed
             if player.x < -10 then
                 player.x = 128
             end
@@ -66,9 +65,8 @@ function _update()
     end
     if (btn(1)) then
         player.moving = 1
-        local nx = player.x + player.speed
-        if not collide(nx, player.y) then
-            player.x = nx
+        if not collide(player.x + player.speed, player.y) then
+            player.x += player.speed
             if player.x > 128 then
                 player.x = -10
             end
