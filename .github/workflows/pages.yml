@@ -1,13 +1,7 @@
-# Deploy the export produced by build-game
+# Manual fallback. Normal deploys happen at the end of build-game.
 name: Deploy static content to Pages
 
 on:
-  # Run after build-game completes so the cart export is ready
-  workflow_run:
-    workflows: ["build-game"]
-    types: [completed]
-
-  # Manual trigger
   workflow_dispatch:
 
 permissions:
@@ -21,8 +15,6 @@ concurrency:
 
 jobs:
   deploy:
-    # Only deploy if the build succeeded (or this was a manual run)
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -30,9 +22,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          # After a successful build the export is on the branch that was built
-          ref: ${{ github.event.workflow_run.head_branch || github.ref }}
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
