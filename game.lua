@@ -55,20 +55,28 @@ function _update()
     last = time()
     if (btn(0)) then
         player.moving = -1
-        if not collide(player.x - player.speed, player.y) then
-            player.x -= player.speed
+        local nx = player.x - player.speed
+        -- don't walk into off-map columns with no ground
+        if nx >= 0 and not collide(nx, player.y) then
+            player.x = nx
+            -- wrap to a clear on-map column, not one that overlaps terrain
             if player.x < -10 then
-                player.x = 128
+                local dest = 120
+                if not collide(dest, player.y) then
+                    player.x = dest
+                end
             end
         end
         moveanim()
     end
     if (btn(1)) then
         player.moving = 1
-        if not collide(player.x + player.speed, player.y) then
-            player.x += player.speed
+        local nx = player.x + player.speed
+        if not collide(nx, player.y) then
+            player.x = nx
             if player.x > 128 then
-                player.x = -10
+                -- wrap to column 0, which has ground
+                player.x = 0
             end
         end
         moveanim()
