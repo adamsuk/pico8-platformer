@@ -1,4 +1,6 @@
-gravity = 9.81
+local update_rate = 30 -- _update runs at 30 ticks per second
+local pixels_per_unit = 30
+gravity = 9.81 * pixels_per_unit / (update_rate * update_rate) -- pixels per tick squared
 
 player = {}
 player.x = 20
@@ -11,6 +13,8 @@ player.speed = 2
 player.moving = 0
 player.anim_rate = 10 // as in 10 frames per movement
 player.movement_counter = 0
+player.vy = 0
+player.jump = 4.75 -- pixels per tick
 
 function _init()
   last = time()
@@ -22,54 +26,15 @@ function isplatform(tile)
 	return false
 end
 
-function collide(vx,vy)
-	local x1,x2,y1,y2
-
-	-- we'll test two points:
-	if vx!=0 then
-        if vx>0 then
-            x1=player.x+sgn(vx)*player.w
-        else
-            x1=player.x
-        end
-        x2 = x1
-
-		y1=player.y-player.h
-		y2=player.y+player.h
-	end
-
-    if vy!=0 then
-        if vy>0 then
-    		y1=player.y+sgn(vy)*player.h
-        else
-            y1=player.y
-        end
-		y2=y1
-		
-		x1=player.x
-		x2=player.x+player.w
-	end
-	
-	-- add our potential movement
-	-- to our test points
-	x1+=vx
-	x2+=vx
-	y1+=vy
-	y2+=vy
-	
-	-- check for map-tile hits
-	local tile1=mget(x1/8,y1/8)
-	local tile2=mget(x2/8,y2/8)
-  if isplatform(tile1) or isplatform(tile2) then
-    if isplatform(tile1) then
-        print("WALL 1!")
-    end
-    if isplatform(tile2) then
-        print("WALL 2!")
-    end
+-- four-corner check at a proposed position
+function collide(x, y)
+	local tile1=mget(flr(x/8),flr(y/8))
+	local tile2=mget(flr((x+player.w)/8),flr(y/8))
+	local tile3=mget(flr(x/8),flr((y+player.h)/8))
+	local tile4=mget(flr((x+player.w)/8),flr((y+player.h)/8))
+  if isplatform(tile1) or isplatform(tile2) or isplatform(tile3) or isplatform(tile4) then
     return true
   end
-    print("NO WALL!")
 	return false
 end
 
@@ -90,8 +55,9 @@ function _update()
     last = time()
     if (btn(0)) then
         player.moving = -1
-        if not collide(-player.speed, 0) then
-            player.x -= player.speed
+        local nx = player.x - player.speed
+        if not collide(nx, player.y) then
+            player.x = nx
             if player.x < -10 then
                 player.x = 128
             end
@@ -100,24 +66,34 @@ function _update()
     end
     if (btn(1)) then
         player.moving = 1
-        if not collide(player.speed, 0) then
-            player.x += player.speed
+        local nx = player.x + player.speed
+        if not collide(nx, player.y) then
+            player.x = nx
             if player.x > 128 then
                 player.x = -10
             end
         end
         moveanim()
     end
-    if (btn(2)) then
-        if not collide(0, -player.speed) then
-            player.y -= player.speed
-        end
+
+    -- Vertical velocity in pixels per tick; gravity is 9.81 scaled to pixels/tick^2
+    player.vy += gravity
+    if (btn(2)) and collide(player.x, player.y + 1) and player.vy >= 0 then
+        player.vy = -player.jump
     end
-    if (btn(3)) then
-        if not collide(0, player.speed) then
-            player.y += player.speed
+    local remaining = player.vy
+    while remaining != 0 do
+        -- Step one pixel at a time so we don't skip tiles
+        local step = mid(-1, remaining, 1)
+        local ny = player.y + step
+        if collide(player.x, ny) then
+            player.vy = 0
+            break
         end
+        player.y = ny
+        remaining -= step
     end
+
     if player.moving == 0 then
         player.sprite = 0
     end
@@ -134,6 +110,6 @@ function _draw()
     // print("dir: "..player.moving, 0, 0)
     // print("x: "..player.x..", y: "..player.y, 0, 0)
     // print("fps: "..fps)
-    print(collide(0, player.speed))
-    print(collide(0, -player.speed))
+    print("vy: "..player.vy)
+    print(collide(player.x, player.y+1))
 end
