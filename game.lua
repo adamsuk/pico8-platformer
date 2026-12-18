@@ -171,9 +171,10 @@ function _update()
     generate_platform()
   end
 
-  -- drop platforms well off screen
+  -- keep every platform below the player so a fall still has ground.
+  -- only cull ones far above, which a fall will never reach again.
   for i=#platforms,1,-1 do
-    if platforms[i].y > camera_y + 200 or platforms[i].y < camera_y - 200 then
+    if platforms[i].y < camera_y - 400 then
       deli(platforms, i)
     end
   end
