@@ -30,7 +30,7 @@ jobs:
         with:
           repository: adamsuk/pico8-web-exporter
           path: pico8-web-exporter
-          token: ${{ secrets.PICO8_EXPORTER_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build exporter image
         run: docker build -t pico8-web-exporter ./pico8-web-exporter
@@ -50,16 +50,7 @@ jobs:
           name: game.p8
           path: game.p8
 
-      - name: Commit exported web player (optional)
-        if: github.ref == 'refs/heads/main'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add export/
-          git diff --staged --quiet || git commit -m "Update web export"
-          git push || true
-
-      - name: Deploy to Pages
+      - name: Upload Pages artifact
         if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
