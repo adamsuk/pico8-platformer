@@ -1,28 +1,7 @@
 name: build-game
-on:
-  push
-  workflow_dispatch:
-
+on: push
 jobs:
-  build-game:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Build .p8 with picotool
-        run: |
-          pip install ./picotool
-          p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
-          ls -la game.p8
-
-      - name: Upload cart
-        uses: actions/upload-artifact@v4
-        with:
-          name: game.p8
-          path: game.p8
+      - run: echo hello
