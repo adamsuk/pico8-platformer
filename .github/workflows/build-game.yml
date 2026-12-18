@@ -1,7 +1,51 @@
 name: build-game
-on: push
+on:
+  push
+  workflow_dispatch:
+
 jobs:
-  build:
+  build-game:
     runs-on: ubuntu-latest
     steps:
-      - run: echo hello
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build .p8 with picotool
+        run: |
+          pip install ./picotool
+          p8tool build game.p8 --gfx assets.p8 --map assets.p8 --lua game.lua --empty-gff --empty-sfx --empty-music
+
+      - name: Checkout pico8-web-exporter
+        uses: actions/checkout@v4
+        with:
+          repository: adamsuk/pico8-web-exporter
+          path: pico8-web-exporter
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build exporter image
+        run: docker build -t pico8-web-exporter ./pico8-web-exporter
+
+      - name: Run official HTML export
+        run: |
+          mkdir -p export
+          docker run --rm -v "$PWD":/work -w /work pico8-web-exporter game.p8 export
+
+      - name: Upload cart
+        uses: actions/upload-artifact@v4
+        with:
+          name: game.p8
+          path: game.p8
+
+      - name: Commit web export
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add export/
+          git diff --staged --quiet || git commit -m "Update web export"
+          git push || true
