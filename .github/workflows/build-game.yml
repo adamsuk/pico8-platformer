@@ -30,7 +30,6 @@ jobs:
           docker run --rm -v "$PWD":/work -w /work ghcr.io/adamsuk/pico8-web-exporter:latest game.p8 export
           ls -la export/
       - name: Commit export
-        if: github.ref != 'refs/heads/main' || github.event_name == 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
