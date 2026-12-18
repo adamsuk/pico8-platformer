@@ -4,9 +4,9 @@ gravity = 9.81 * pixels_per_unit / (update_rate * update_rate) -- pixels per tic
 
 player = {}
 player.x = 56
-player.y = 100
+player.y = 104
 player.w = 7
-player.h = 7
+player.h = 8 -- match the 8px sprite so feet sit on the platform, not in it
 player.sprite = 0
 player.speed = 2
 player.moving = 0
@@ -26,7 +26,7 @@ function reset_run()
   next_platform_y = 88
   camera_y = 0
   player.x = 56
-  player.y = 100
+  player.y = 104
   player.vy = 0
   player.sprite = 0
   player.moving = 0
@@ -56,7 +56,6 @@ function generate_platform()
 end
 
 -- one-way platforms: only the top surface, and only when falling onto it.
--- returns the platform top y if the feet would land on it this step, else nil.
 function land_on(x, y, ny)
   local feet = y + player.h
   local nfeet = ny + player.h
@@ -70,7 +69,6 @@ function land_on(x, y, ny)
   return nil
 end
 
--- solid only for horizontal: a platform blocks if the body overlaps its solid band
 function collide_side(x, y)
   for p in all(platforms) do
     if x + player.w > p.x and x < p.x + p.w and y + player.h > p.y and y < p.y + 6 then
@@ -91,13 +89,11 @@ function moveanim()
   end
 end
 
--- wrap without embedding: place at the opposite edge, on top of any platform there
 function wrap_x(nx)
   if collide_side(nx, player.y) then
     return false
   end
   player.x = nx
-  -- if the new spot is inside a platform, stand on it
   for p in all(platforms) do
     if player.x + player.w > p.x and player.x < p.x + p.w then
       if player.y + player.h > p.y and player.y < p.y then
@@ -149,6 +145,7 @@ function _update()
     if step > 0 then
       local top = land_on(player.x, player.y, ny)
       if top then
+        -- feet exactly on the platform top
         player.y = top - player.h
         player.vy = 0
         break
@@ -162,12 +159,9 @@ function _update()
     player.sprite = 0
   end
 
-  -- camera follows upward only; score is height climbed
-  local target = player.y - 80
-  if target < camera_y then
-    camera_y = target
-  end
-  local climbed = flr(-camera_y)
+  -- camera follows the player up and down
+  camera_y = player.y - 64
+  local climbed = flr(-min(camera_y, 0))
   if climbed > highest then
     highest = climbed
   end
@@ -177,16 +171,11 @@ function _update()
     generate_platform()
   end
 
-  -- drop platforms well below the camera, never ones the player is still near
+  -- drop platforms well off screen
   for i=#platforms,1,-1 do
-    if platforms[i].y > max(camera_y, player.y) + 160 then
+    if platforms[i].y > camera_y + 200 or platforms[i].y < camera_y - 200 then
       deli(platforms, i)
     end
-  end
-
-  -- fell off the bottom: full reset, not an additive one
-  if player.y > camera_y + 160 then
-    reset_run()
   end
 end
 
