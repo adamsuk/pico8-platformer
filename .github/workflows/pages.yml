@@ -1,27 +1,28 @@
-# Simple workflow for deploying static content to GitHub Pages
+# Deploy the export produced by build-game
 name: Deploy static content to Pages
 
 on:
-  # Runs on pushes to any branch (sandbox experiment — always show latest)
-  push:
+  # Run after build-game completes so the cart export is ready
+  workflow_run:
+    workflows: ["build-game"]
+    types: [completed]
 
-  # Allows you to run this workflow manually from the Actions tab
+  # Manual trigger
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# Allow one concurrent deployment — latest push wins
 concurrency:
   group: "pages"
   cancel-in-progress: true
 
 jobs:
-  # Single deploy job since we're just deploying
   deploy:
+    # Only deploy if the build succeeded (or this was a manual run)
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -29,6 +30,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # After a successful build the export is on the branch that was built
+          ref: ${{ github.event.workflow_run.head_branch || github.ref }}
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
